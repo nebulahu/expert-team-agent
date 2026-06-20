@@ -1,0 +1,130 @@
+{
+  "project": "",
+  "createdAt": "",
+  "gates": {
+    "tech-stack-confirmation": {
+      "status": "pending",
+      "approvedAt": null
+    },
+    "prd-approval": {
+      "status": "pending",
+      "approvedAt": null
+    }
+  },
+  "phases": {
+    "requirements": {
+      "status": "pending",
+      "agent": "product-manager",
+      "dependsOn": [],
+      "startedAt": null,
+      "completedAt": null,
+      "artifacts": [
+        ".artifacts/pm/prd.md",
+        ".artifacts/pm/user-stories.md",
+        ".artifacts/pm/acceptance-criteria.md"
+      ],
+      "memories": [
+        ".memory/prd-template.md",
+        ".memory/user-story-template.md",
+        ".memory/scope-decisions.md"
+      ]
+    },
+    "design": {
+      "status": "pending",
+      "agent": "designer",
+      "dependsOn": ["requirements"],
+      "startedAt": null,
+      "completedAt": null,
+      "artifacts": [
+        ".artifacts/design/information-architecture.md",
+        ".artifacts/design/ui-specs.md",
+        ".artifacts/design/interaction-flows.md"
+      ],
+      "memories": [
+        ".memory/design-system-tokens.md",
+        ".memory/component-patterns.md",
+        ".memory/interaction-patterns.md"
+      ]
+    },
+    "backend-dev": {
+      "status": "pending",
+      "agent": "backend-dev",
+      "dependsOn": ["requirements"],
+      "startedAt": null,
+      "completedAt": null,
+      "artifacts": [
+        ".artifacts/api-contracts/api-schema.yaml",
+        ".artifacts/backend/implementation-notes.md",
+        ".artifacts/backend/test-plan.md"
+      ],
+      "memories": [
+        ".memory/api-design-conventions.md",
+        ".memory/auth-pattern.md",
+        ".memory/db-schema-patterns.md"
+      ]
+    },
+    "frontend-dev": {
+      "status": "pending",
+      "agent": "frontend-dev",
+      "dependsOn": ["requirements", "design", "backend-dev"],
+      "startedAt": null,
+      "completedAt": null,
+      "artifacts": [
+        ".artifacts/frontend/implementation-notes.md",
+        ".artifacts/frontend/test-plan.md"
+      ],
+      "memories": [
+        ".memory/component-architecture.md",
+        ".memory/state-management-patterns.md",
+        ".memory/styling-conventions.md"
+      ]
+    },
+    "qa-validation": {
+      "status": "pending",
+      "agent": "qa-validator",
+      "dependsOn": ["frontend-dev", "backend-dev"],
+      "startedAt": null,
+      "completedAt": null,
+      "artifacts": [
+        ".artifacts/qa/test-strategy.md",
+        ".artifacts/qa/test-cases.md",
+        ".artifacts/qa/defect-report.md"
+      ],
+      "memories": [
+        ".memory/test-strategy-template.md",
+        ".memory/defect-severity-classification.md"
+      ]
+    },
+    "code-review": {
+      "status": "pending",
+      "agent": "code-reviewer",
+      "dependsOn": ["frontend-dev", "backend-dev"],
+      "startedAt": null,
+      "completedAt": null,
+      "artifacts": [
+        ".artifacts/review/review-report.md",
+        ".artifacts/review/security-audit.md"
+      ],
+      "memories": [
+        ".memory/security-checklist.md",
+        ".memory/code-quality-benchmarks.md"
+      ]
+    },
+    "integration": {
+      "status": "pending",
+      "agent": "team-leader",
+      "dependsOn": ["qa-validation", "code-review"],
+      "startedAt": null,
+      "completedAt": null,
+      "artifacts": [
+        ".artifacts/integration-report.md"
+      ],
+      "memories": [
+        ".memory/delivery-checklist.md",
+        ".memory/project-metrics.md",
+        ".memory/lessons-learned.md"
+      ]
+    }
+  },
+  "deliveryStatus": "not-started"
+}

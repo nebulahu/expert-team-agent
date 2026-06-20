@@ -1,0 +1,888 @@
+openapi: "3.0.3"
+info:
+  title: 汽车资讯 API (Car News API)
+  description: |
+    REST API for the Car News Vertical Website (汽车新闻垂类网站).
+    Serves car news articles with category-based browsing, keyword search,
+    filtering, and a content management system for authenticated editors.
+  version: "1.0.0"
+  contact:
+    name: 汽车资讯开发团队
+
+servers:
+  - url: http://localhost:3000/api
+    description: Local development server
+
+tags:
+  - name: Public Articles
+    description: Public-facing article browsing and reading endpoints
+  - name: Auth
+    description: Admin authentication endpoints
+  - name: Admin Articles
+    description: Content management endpoints (authenticated editors only)
+  - name: Health
+    description: Service health check
+
+paths:
+  # ───────────────────────────────────────
+  # PUBLIC ARTICLES
+  # ───────────────────────────────────────
+
+  /articles:
+    get:
+      tags: [Public Articles]
+      summary: List published articles with optional filters and pagination
+      description: >
+        Returns a paginated list of published articles. Supports filtering
+        by category, date range, and combined keyword search.
+        This is the primary endpoint for the homepage, category pages,
+        and search results.
+      operationId: listArticles
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: Category slug to filter by
+          schema:
+            type: string
+            enum: [xinche-fabu, pingce, xingye-xinwen, jishu]
+        - name: q
+          in: query
+          required: false
+          description: |
+            Search keyword matched against title and body text.
+            Empty or whitespace-only values return all articles.
+          schema:
+            type: string
+            minLength: 0
+        - name: dateFrom
+          in: query
+          required: false
+          description: Start of publish date range (ISO 8601 date, inclusive)
+          schema:
+            type: string
+            format: date
+        - name: dateTo
+          in: query
+          required: false
+          description: End of publish date range (ISO 8601 date, inclusive)
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          required: false
+          description: Page number (1-based, defaults to 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          description: Number of articles per page (default 10, max 50)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Paginated list of published articles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArticleListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /articles/{articleId}:
+    get:
+      tags: [Public Articles]
+      summary: Get a single published article by ID
+      description: >
+        Returns the full article detail including body content.
+        Only published articles are accessible via this endpoint.
+      operationId: getArticle
+      parameters:
+        - name: articleId
+          in: path
+          required: true
+          description: Article ID
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Article detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArticleDetail"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /articles/{articleId}/related:
+    get:
+      tags: [Public Articles]
+      summary: Get related articles for a given article
+      description: >
+        Returns up to 5 published articles from the same category as the
+        specified article, excluding the article itself, ordered by publish
+        date descending.
+      operationId: getRelatedArticles
+      parameters:
+        - name: articleId
+          in: path
+          required: true
+          description: Article ID
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: List of related articles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ArticleSummary"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ───────────────────────────────────────
+  # AUTH
+  # ───────────────────────────────────────
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate admin editor
+      description: >
+        Validates username and password credentials and returns a JWT token
+        for accessing admin endpoints. Rate-limited to 5 attempts per minute
+        per IP address.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                  description: Admin username
+                  example: admin
+                password:
+                  type: string
+                  minLength: 1
+                  description: Admin password
+                  example: password123
+      responses:
+        "200":
+          description: Login successful, returns JWT token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        description: JWT access token
+                        example: eyJhbGciOiJIUzI1NiIs...
+                      username:
+                        type: string
+                        description: Authenticated username
+                        example: admin
+                      expiresAt:
+                        type: string
+                        format: date-time
+                        description: Token expiration timestamp
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                error:
+                  code: "INVALID_CREDENTIALS"
+                  message: "用户名或密码错误"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                error:
+                  code: "RATE_LIMIT_EXCEEDED"
+                  message: "登录尝试次数过多，请在 1 分钟后重试"
+                  details:
+                    retryAfterSeconds: 60
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user info
+      description: >
+        Returns information about the currently authenticated admin.
+        Used to verify token validity on page refresh.
+      operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      username:
+                        type: string
+                        example: admin
+                      role:
+                        type: string
+                        example: editor
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ───────────────────────────────────────
+  # ADMIN ARTICLE MANAGEMENT
+  # ───────────────────────────────────────
+
+  /admin/articles:
+    get:
+      tags: [Admin Articles]
+      summary: List all articles (including drafts)
+      description: >
+        Returns a paginated list of all articles, including drafts.
+        Supports sorting by publish date or category. Only accessible
+        by authenticated editors.
+      operationId: listAdminArticles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter by publication status
+          schema:
+            type: string
+            enum: [published, draft]
+        - name: sortBy
+          in: query
+          required: false
+          description: Sort field
+          schema:
+            type: string
+            enum: [publishDate, category]
+            default: publishDate
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sort direction
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Paginated list of all articles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminArticleListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      tags: [Admin Articles]
+      summary: Create a new article
+      description: >
+        Creates a new article. The editor can save as draft or publish
+        immediately by setting the status field.
+      operationId: createArticle
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateArticleRequest"
+      responses:
+        "201":
+          description: Article created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/ArticleDetail"
+                  message:
+                    type: string
+                    description: Success message based on status
+                    example: "文章发布成功"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /admin/articles/{articleId}:
+    get:
+      tags: [Admin Articles]
+      summary: Get a single article by ID (admin, includes drafts)
+      description: >
+        Returns full article detail. Unlike the public endpoint,
+        this also returns draft articles.
+      operationId: getAdminArticle
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: articleId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Article detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/ArticleDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    put:
+      tags: [Admin Articles]
+      summary: Update an existing article
+      description: >
+        Updates all fields of an existing article. The body follows the
+        same schema as creation. Changing status from published to draft
+        removes the article from public view.
+      operationId: updateArticle
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: articleId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateArticleRequest"
+      responses:
+        "200":
+          description: Article updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/ArticleDetail"
+                  message:
+                    type: string
+                    example: "文章更新成功"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    delete:
+      tags: [Admin Articles]
+      summary: Delete an article permanently
+      description: >
+        Permanently removes an article from the database. This action
+        cannot be undone. Returns 404 if the article does not exist or
+        has already been deleted.
+      operationId: deleteArticle
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: articleId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Article deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "文章已成功删除"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Article not found or already deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                error:
+                  code: "NOT_FOUND"
+                  message: "文章不存在或已被删除"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ───────────────────────────────────────
+  # CATEGORIES
+  # ───────────────────────────────────────
+
+  /categories:
+    get:
+      tags: [Public Articles]
+      summary: List all article categories
+      description: >
+        Returns the four predefined categories with their slugs,
+        Chinese names, and descriptions.
+      operationId: listCategories
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Category"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  # ───────────────────────────────────────
+  # HEALTH
+  # ───────────────────────────────────────
+
+  /health:
+    get:
+      tags: [Health]
+      summary: Service health check
+      description: Returns the current health status of the API service.
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-06-20T12:00:00.000Z"
+                  version:
+                    type: string
+                    example: "1.0.0"
+
+# ─────────────────────────────────────────
+# COMPONENTS
+# ─────────────────────────────────────────
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        JWT token obtained from POST /auth/login.
+        Include in the Authorization header as: Bearer <token>
+
+  schemas:
+    # ── Article Schemas ──
+
+    ArticleSummary:
+      type: object
+      description: Summary of an article for list display
+      properties:
+        id:
+          type: integer
+          description: Article ID
+          example: 1
+        title:
+          type: string
+          description: Article title
+          example: "2026款宝马3系全球首发亮相"
+        category:
+          type: string
+          enum: [xinche-fabu, pingce, xingye-xinwen, jishu]
+          description: Category slug
+          example: xinche-fabu
+        categoryName:
+          type: string
+          description: Category name in Chinese
+          example: "新车发布"
+        author:
+          type: string
+          description: Author name
+          example: "编辑团队"
+        publishDate:
+          type: string
+          format: date
+          description: Publication date
+          example: "2026-06-15"
+        coverImageUrl:
+          type: string
+          nullable: true
+          description: Cover image URL, null if not set
+          example: "https://example.com/images/bmw-2026.jpg"
+        excerpt:
+          type: string
+          description: Article excerpt or first 150 characters of body
+          example: "宝马正式发布了2026款3系轿车，新车在外观、内饰和动力系统方面都进行了全面升级..."
+        status:
+          type: string
+          enum: [published, draft]
+          description: Publication status
+
+    ArticleDetail:
+      type: object
+      description: Full article detail including body content
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: "2026款宝马3系全球首发亮相"
+        category:
+          type: string
+          example: xinche-fabu
+        categoryName:
+          type: string
+          example: "新车发布"
+        author:
+          type: string
+          example: "编辑团队"
+        publishDate:
+          type: string
+          format: date
+          example: "2026-06-15"
+        coverImageUrl:
+          type: string
+          nullable: true
+          example: "https://example.com/images/bmw-2026.jpg"
+        excerpt:
+          type: string
+          example: "宝马正式发布了2026款3系轿车..."
+        body:
+          type: string
+          description: Rich text HTML content (sanitized subset)
+          example: "<h2>外观设计</h2><p>2026款宝马3系在外观上延续了品牌经典设计语言...</p>"
+        status:
+          type: string
+          enum: [published, draft]
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-06-14T08:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-06-15T10:30:00.000Z"
+
+    CreateArticleRequest:
+      type: object
+      required: [title, category]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Article title
+          example: "比亚迪汉L深度评测报告"
+        category:
+          type: string
+          enum: [xinche-fabu, pingce, xingye-xinwen, jishu]
+          description: Category slug
+          example: pingce
+        body:
+          type: string
+          minLength: 10
+          maxLength: 100000
+          description: Rich text HTML body content
+          example: "<h2>外观设计</h2><p>比亚迪汉L采用了全新的设计语言...</p>"
+        coverImageUrl:
+          type: string
+          nullable: true
+          description: Cover image URL, must start with https://
+          example: "https://example.com/images/byd-han-l.jpg"
+        excerpt:
+          type: string
+          maxLength: 300
+          nullable: true
+          description: Custom excerpt; auto-generated from body if not provided
+          example: "比亚迪汉L作为品牌旗舰轿车..."
+        author:
+          type: string
+          maxLength: 50
+          description: Author name; defaults to "编辑团队"
+          default: "编辑团队"
+          example: "编辑团队"
+        status:
+          type: string
+          enum: [published, draft]
+          default: draft
+          description: Publication status
+          example: published
+        publishDate:
+          type: string
+          format: date
+          description: Publish date; defaults to current date
+          example: "2026-06-20"
+
+    # ── List Response Schemas ──
+
+    PaginationInfo:
+      type: object
+      properties:
+        page:
+          type: integer
+          description: Current page number
+          example: 1
+        pageSize:
+          type: integer
+          description: Articles per page
+          example: 10
+        total:
+          type: integer
+          description: Total number of articles matching the query
+          example: 25
+        totalPages:
+          type: integer
+          description: Total number of pages
+          example: 3
+
+    ArticleListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleSummary"
+        pagination:
+          $ref: "#/components/schemas/PaginationInfo"
+
+    AdminArticleListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArticleSummary"
+        pagination:
+          $ref: "#/components/schemas/PaginationInfo"
+
+    # ── Category Schema ──
+
+    Category:
+      type: object
+      properties:
+        slug:
+          type: string
+          example: xinche-fabu
+        name:
+          type: string
+          description: Category name in Chinese
+          example: "新车发布"
+        description:
+          type: string
+          example: "最新汽车发布资讯，第一时间了解新车动态"
+
+    # ── Error Schema ──
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: Machine-readable error code
+              example: "VALIDATION_ERROR"
+            message:
+              type: string
+              description: Human-readable error message in Chinese
+              example: "请求参数有误"
+            details:
+              type: array
+              description: Field-level validation errors (when applicable)
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    example: "title"
+                  message:
+                    type: string
+                    example: "标题不能为空"
+
+  responses:
+    BadRequest:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error:
+              code: "VALIDATION_ERROR"
+              message: "请求参数有误"
+              details:
+                - field: "title"
+                  message: "标题不能为空"
+                - field: "category"
+                  message: "请选择分类"
+
+    Unauthorized:
+      description: Authentication required or token invalid/expired
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error:
+              code: "UNAUTHORIZED"
+              message: "请先登录后再访问"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error:
+              code: "NOT_FOUND"
+              message: "文章不存在或已下架"
+
+    InternalError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            success: false
+            error:
+              code: "INTERNAL_ERROR"
+              message: "服务器内部错误，请稍后重试"
