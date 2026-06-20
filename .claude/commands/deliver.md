@@ -14,7 +14,10 @@ Run delivery readiness check and produce the final integration report.
    - `.artifacts/qa/test-strategy.md`, `.artifacts/qa/test-cases.md`, `.artifacts/qa/defect-report.md`
    - `.artifacts/review/review-report.md`, `.artifacts/review/security-audit.md`
 
-3. Perform delivery checks:
+3. Read all optimized prompts from `.prompts/` directory:
+   - Verify all 7 prompt files exist (requirements, design, backend-dev, frontend-dev, qa-validation, code-review, integration)
+
+4. Perform delivery checks:
    - QA pass rate >= 90% (from defect-report.md summary)
    - Code Review verdict is APPROVED or only Medium/Low issues remain
    - No unresolved Critical or High defects
@@ -22,8 +25,9 @@ Run delivery readiness check and produce the final integration report.
    - Implementation matches design specs
    - TDD was followed for both backend and frontend (tests written before implementation)
    - ALL phase memory files exist in `.memory/` (17 total across all phases)
+   - ALL 7 optimized prompt files exist in `.prompts/`
 
-4. Write integration report to `.artifacts/integration-report.md`:
+5. Write integration report to `.artifacts/integration-report.md`:
    ```
    # Integration Report
    ## Project: [name]
@@ -38,6 +42,10 @@ Run delivery readiness check and produce the final integration report.
    - Critical Defects: X
    - High Defects: X
 
+   ## Prompt Optimization Summary
+   - Total prompts generated: X/7
+   - [Brief notes on which prompts required re-optimization]
+
    ## Outstanding Issues
    [List any remaining issues that need attention]
 
@@ -45,5 +53,5 @@ Run delivery readiness check and produce the final integration report.
    [Deliver / Fix specific items / Block for major rework]
    ```
 
-5. Update `deliveryStatus` in `.workflow/status.json` to `delivery-ready`, `needs-fixes`, or `blocked`
-6. Report the delivery decision to the user
+6. Update `deliveryStatus` in `.workflow/status.json` to `delivery-ready`, `needs-fixes`, or `blocked`
+7. Report the delivery decision to the user

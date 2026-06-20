@@ -45,10 +45,18 @@ Phase 6: team-leader          (depends on Phase 4, 5) → delivery decision
 3. If tech stack is already confirmed, verify it with the user
 
 ### Phase 1: Requirements
-1. Spawn `product-manager` agent
-2. Prompt must include: "Read .context/project-brief.md and .context/decisions.md. Propose tech stack if not confirmed, then produce all artifacts in .artifacts/pm/. After PRD is approved, write 3 memory files: prd-template, user-story-template, scope-decisions."
-3. Wait for completion
-4. Validate: all 3 output files + 3 memory files exist and meet completion criteria
+### Phase Execution with Prompt Optimization
+
+**CRITICAL**: Every phase execution MUST be preceded by a Prompt Optimization step.
+This ensures the target agent receives a context-rich, precision-tuned prompt.
+
+### Phase 1: Requirements (with Prompt Optimization)
+1. Dispatch `prompt-engineer` to craft an optimized prompt for `product-manager`
+2. Prompt Engineer reads: `.context/project-brief.md`, `.context/decisions.md`, `.workflow/workflow.md`, `.claude/agents/product-manager.md`
+3. Prompt Engineer writes optimized prompt to `.prompts/requirements.md`
+4. Prompt Engineer presents summary → **WAIT for user approval**
+5. Once approved: dispatch `product-manager` with the optimized prompt from `.prompts/requirements.md`
+6. Wait for completion, validate outputs + memory files
 
 ### Gate: PRD Approval (MANDATORY — DO NOT SKIP)
 1. Read `.artifacts/pm/prd.md` and `.artifacts/pm/user-stories.md`
@@ -63,16 +71,21 @@ Phase 6: team-leader          (depends on Phase 4, 5) → delivery decision
 4. If user requests changes → update status to `needs-rework`, re-dispatch PM
 5. If user approves → mark requirements `completed`, proceed to Phase 2
 
-### Phases 2-N: Standard Execution
+### Phases 2-N: Standard Execution (with Prompt Optimization)
 1. For each phase that is ready (all dependencies completed):
-   a. Update `status.json`: set phase to `in-progress`
-   b. Spawn the appropriate subagent
-   c. Include paths to upstream artifacts AND memory file requirements in the spawn prompt
+   a. **PROMPT OPTIMIZATION STEP** (MANDATORY — DO NOT SKIP):
+      - Dispatch `prompt-engineer` agent
+      - Prompt Engineer reads all upstream artifacts + target agent definition + `.memory/` files
+      - Prompt Engineer writes optimized prompt to `.prompts/{phase-name}.md`
+      - Prompt Engineer presents summary to user → **WAIT for user approval**
+      - If user requests changes → Prompt Engineer updates prompt, re-presents
+   b. Update `status.json`: set phase to `in-progress`
+   c. Spawn the appropriate subagent with the optimized prompt from `.prompts/{phase-name}.md`
    d. Wait for the subagent to complete
    e. Read the output artifacts
    f. Validate completeness against `.workflow/workflow.md` completion criteria
    g. **Verify memory files exist** in the memory directory
-   h. If output is insufficient → re-dispatch with specific feedback
+   h. If output is insufficient → re-dispatch with specific feedback (re-run prompt optimization if needed)
    i. If output is complete → update `status.json` to `completed`
 
 ### TDD Enforcement (Phase 3a & 3b)

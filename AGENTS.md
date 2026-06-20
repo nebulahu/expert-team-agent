@@ -8,6 +8,7 @@ All agents MUST follow the workflow defined in `.workflow/workflow.md`.
 | Agent | Directory | Responsibility |
 |-------|-----------|----------------|
 | Team Leader | (orchestrator) | Clarify, plan, dispatch, integrate, deliver |
+| Prompt Engineer | `.prompts/` | Analyze upstream artifacts, craft optimized prompts for each agent |
 | Product Manager | `.artifacts/pm/` | Scope, user stories, acceptance criteria |
 | Designer | `.artifacts/design/` | IA, UI specs, interaction flows |
 | Frontend Dev | `src/frontend/` + `.artifacts/frontend/` | Pages, components, state, API integration |
@@ -17,6 +18,7 @@ All agents MUST follow the workflow defined in `.workflow/workflow.md`.
 
 ## Shared Conventions
 - All artifacts go to `.artifacts/{role}/` directories
+- Optimized prompts go to `.prompts/{phase-name}.md` — produced by Prompt Engineer before each phase
 - Shared context lives in `.context/` — read before starting any task
 - API contracts live in `.artifacts/api-contracts/` — both frontend and backend MUST conform
 - Decision log at `.context/decisions.md` — append decisions with rationale

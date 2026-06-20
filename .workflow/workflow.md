@@ -3,10 +3,13 @@
 ## DAG Structure
 
 ```
-[Tech Stack Confirm] → [requirements] → 🛑 PRD Approval → [design] → [backend-dev]  → [qa-validation] ─┐
-                                                                   → [frontend-dev] → [code-review]   ─┤→ [integration] → DELIVERY
+[Tech Stack Confirm] → 🔧[prompt-opt] → [requirements] → 🛑 PRD Approval → 🔧[prompt-opt] → [design] → 🔧[prompt-opt] → [backend-dev]  → [qa-validation] ─┐
+                                                                                                                                                  → [frontend-dev] → [code-review]   ─┤→ 🔧[prompt-opt] → [integration] → DELIVERY
 ```
 
+🔧 = Prompt Optimization step (runs BEFORE each phase)
+
+**Prompt Optimization**: Every phase is preceded by the Prompt Engineer analyzing upstream artifacts and crafting an optimized prompt, saved to `.prompts/{phase}.md` and approved by user.
 **Confirmation Gates**: Two mandatory user-approval points before code is written.
 **Parallel Execution**: Phase 3a (frontend-dev) and Phase 3b (backend-dev) run in parallel.
 **Sequential Gate**: Each phase waits for all its dependencies to reach `completed` status.
@@ -54,6 +57,78 @@ metadata:
 | 6 | team-leader | `delivery-checklist` | `project-metrics`, `lessons-learned` |
 
 Each agent's definition file contains specific instructions on what to capture in each memory file.
+
+---
+
+## Prompt Optimization Protocol
+
+Every phase execution is preceded by a **Prompt Optimization step** performed by the Prompt Engineer agent.
+This ensures each specialist receives a context-rich, precision-tuned prompt that maximizes output quality.
+
+### Flow
+```
+Team Leader decides next phase to run
+  ↓
+Prompt Engineer reads upstream artifacts + target agent definition + .memory/
+  ↓
+Prompt Engineer crafts optimized prompt → writes to .prompts/{phase-name}.md
+  ↓
+Prompt Engineer presents summary to user → WAIT for approval
+  ↓
+User approves (or requests changes)
+  ↓
+Team Leader dispatches target agent with the optimized prompt from .prompts/{phase-name}.md
+```
+
+### Optimized Prompt Structure
+Each `.prompts/{phase-name}.md` file follows this structure:
+
+```markdown
+# Task: [Phase Name]
+
+## Context
+[Project overview + what has been completed so far]
+
+## Your Assignment
+[Specific, actionable description of what to produce]
+
+## Input Artifacts
+[List of upstream files to read, with one-line summaries of key content]
+
+## Key Constraints
+[Critical rules: TDD order, 5 states, naming conventions, etc.]
+
+## Quality Bar
+[Specific, measurable expectations for this phase]
+
+## Anti-Patterns to Avoid
+[Explicit DO NOT instructions for common mistakes]
+
+## Expected Outputs
+[Exact file paths with descriptions]
+
+## Memory Files
+[Which .memory/ files to produce and what to capture]
+```
+
+### Optimization Techniques
+- **Context Injection**: Include key excerpts from upstream artifacts, not just file references
+- **Constraint Prioritization**: Order by importance — critical rules first
+- **Negative Examples**: Explicit "DO NOT" instructions for known failure modes
+- **Success Criteria Anchoring**: Measurable quality bars specific to the phase
+- **Memory Leverage**: Reference existing `.memory/` patterns when applicable
+
+### Prompt Directory
+```
+.prompts/
+├── requirements.md
+├── design.md
+├── backend-dev.md
+├── frontend-dev.md
+├── qa-validation.md
+├── code-review.md
+└── integration.md
+```
 
 ---
 

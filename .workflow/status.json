@@ -18,6 +18,11 @@
       "dependsOn": [],
       "startedAt": null,
       "completedAt": null,
+      "prompt": {
+        "file": ".prompts/requirements.md",
+        "status": "pending",
+        "approvedAt": null
+      },
       "artifacts": [
         ".artifacts/pm/prd.md",
         ".artifacts/pm/user-stories.md",
@@ -35,6 +40,11 @@
       "dependsOn": ["requirements"],
       "startedAt": null,
       "completedAt": null,
+      "prompt": {
+        "file": ".prompts/design.md",
+        "status": "pending",
+        "approvedAt": null
+      },
       "artifacts": [
         ".artifacts/design/information-architecture.md",
         ".artifacts/design/ui-specs.md",
@@ -52,6 +62,11 @@
       "dependsOn": ["requirements"],
       "startedAt": null,
       "completedAt": null,
+      "prompt": {
+        "file": ".prompts/backend-dev.md",
+        "status": "pending",
+        "approvedAt": null
+      },
       "artifacts": [
         ".artifacts/api-contracts/api-schema.yaml",
         ".artifacts/backend/implementation-notes.md",
@@ -69,6 +84,11 @@
       "dependsOn": ["requirements", "design", "backend-dev"],
       "startedAt": null,
       "completedAt": null,
+      "prompt": {
+        "file": ".prompts/frontend-dev.md",
+        "status": "pending",
+        "approvedAt": null
+      },
       "artifacts": [
         ".artifacts/frontend/implementation-notes.md",
         ".artifacts/frontend/test-plan.md"
@@ -85,6 +105,11 @@
       "dependsOn": ["frontend-dev", "backend-dev"],
       "startedAt": null,
       "completedAt": null,
+      "prompt": {
+        "file": ".prompts/qa-validation.md",
+        "status": "pending",
+        "approvedAt": null
+      },
       "artifacts": [
         ".artifacts/qa/test-strategy.md",
         ".artifacts/qa/test-cases.md",
@@ -101,6 +126,11 @@
       "dependsOn": ["frontend-dev", "backend-dev"],
       "startedAt": null,
       "completedAt": null,
+      "prompt": {
+        "file": ".prompts/code-review.md",
+        "status": "pending",
+        "approvedAt": null
+      },
       "artifacts": [
         ".artifacts/review/review-report.md",
         ".artifacts/review/security-audit.md"
@@ -116,6 +146,11 @@
       "dependsOn": ["qa-validation", "code-review"],
       "startedAt": null,
       "completedAt": null,
+      "prompt": {
+        "file": ".prompts/integration.md",
+        "status": "pending",
+        "approvedAt": null
+      },
       "artifacts": [
         ".artifacts/integration-report.md"
       ],
